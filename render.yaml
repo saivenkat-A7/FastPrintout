@@ -1,0 +1,70 @@
+# Render Blueprint for FastPrintout (Free Tier)
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: No secret values are stored here (sync: false prompts you in the Render Dashboard).
+
+services:
+  # ------------------------------------------------------------------
+  # 1. Backend API — Node.js + Express Web Service
+  # ------------------------------------------------------------------
+  - type: web
+    name: fastprintout-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        sync: false # Set to your Render frontend URL, e.g. https://fastprintout-web.onrender.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: quickprint-documents
+      - key: SIGNED_URL_EXPIRES_SECONDS
+        value: "120"
+      - key: DOCUMENT_RETENTION_HOURS
+        value: "72"
+      - key: OTP_ENCRYPTION_SECRET
+        sync: false # Generate a random 32+ character string
+      - key: GEMINI_API_KEY
+        sync: false # Optional free-tier Google AI Studio key
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: RAZORPAY_KEY_ID
+        sync: false # Optional test-mode key (rzp_test_...)
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: ALLOW_LIVE_PAYMENTS
+        value: "false"
+
+  # ------------------------------------------------------------------
+  # 2. Frontend App — React + Vite Static Site
+  # ------------------------------------------------------------------
+  - type: web
+    name: fastprintout-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false # Set to your Render backend URL, e.g. https://fastprintout-api.onrender.com
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false

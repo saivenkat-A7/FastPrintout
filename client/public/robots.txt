@@ -1,0 +1,12 @@
+# FastPrintout robots.txt
+# Public pages may be indexed; private customer, checkout, admin, and API routes are excluded.
+User-agent: *
+Allow: /
+Allow: /print
+Allow: /location
+Allow: /track
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /checkout/
+Disallow: /api/
