@@ -1,7 +1,19 @@
 import L from 'leaflet'
 import { useEffect, useRef } from 'react'
 
-function createPinIcon(color = '#2563eb', label = '') {
+const FALLBACK_LAT = 17.349
+const FALLBACK_LNG = 82.556
+
+function safeCoord(value, fallback) {
+  const num = Number(value)
+  return Number.isFinite(num) ? num : fallback
+}
+
+function isContainerVisible(el) {
+  return Boolean(el && el.offsetWidth > 0 && el.offsetHeight > 0)
+}
+
+function createPinIcon(color = '#2563EB', label = '') {
   return L.divIcon({
     className: 'qp-custom-marker',
     html: `<div style="position:relative;width:36px;height:44px;display:flex;align-items:flex-start;justify-content:center;">
@@ -32,22 +44,28 @@ export function LocationMap({
   const shopMarkerRef = useRef(null)
   const customerMarkerRef = useRef(null)
   const onChangeRef = useRef(onPositionChange)
+  const targetRef = useRef({ lat: FALLBACK_LAT, lng: FALLBACK_LNG, mode })
+
+  const shopLat = safeCoord(shopLocation?.latitude, FALLBACK_LAT)
+  const shopLng = safeCoord(shopLocation?.longitude, FALLBACK_LNG)
+  const targetLat = mode === 'pickup' ? shopLat : safeCoord(selectedPosition?.lat, shopLat)
+  const targetLng = mode === 'pickup' ? shopLng : safeCoord(selectedPosition?.lng, shopLng)
 
   useEffect(() => {
     onChangeRef.current = onPositionChange
   }, [onPositionChange])
 
+  useEffect(() => {
+    targetRef.current = { lat: targetLat, lng: targetLng, mode }
+  }, [targetLat, targetLng, mode])
+
   // Initialize Leaflet map once
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return
+    const el = containerRef.current
+    if (!el || mapRef.current) return
 
-    const initialLat =
-      mode === 'pickup' ? shopLocation.latitude : (selectedPosition?.lat ?? shopLocation.latitude)
-    const initialLng =
-      mode === 'pickup' ? shopLocation.longitude : (selectedPosition?.lng ?? shopLocation.longitude)
-
-    const map = L.map(containerRef.current, {
-      center: [initialLat, initialLng],
+    const map = L.map(el, {
+      center: [targetLat, targetLng],
       zoom: 14,
       zoomControl: true,
       scrollWheelZoom: false,
@@ -60,20 +78,20 @@ export function LocationMap({
 
     const popupEl = document.createElement('div')
     const titleEl = document.createElement('strong')
-    titleEl.textContent = String(shopLocation.shop_name || 'FastPrintout')
+    titleEl.textContent = String(shopLocation?.shop_name || 'FastPrintout')
     const addrEl = document.createElement('div')
-    addrEl.textContent = String(shopLocation.shop_address || '')
+    addrEl.textContent = String(shopLocation?.shop_address || '')
     popupEl.appendChild(titleEl)
     popupEl.appendChild(addrEl)
 
-    const shopMarker = L.marker([shopLocation.latitude, shopLocation.longitude], {
+    const shopMarker = L.marker([shopLat, shopLng], {
       icon: SHOP_ICON,
       draggable: false,
     })
       .addTo(map)
       .bindPopup(popupEl)
 
-    const customerMarker = L.marker([initialLat, initialLng], {
+    const customerMarker = L.marker([targetLat, targetLng], {
       icon: CUSTOMER_ICON,
       draggable: mode === 'delivery',
     })
@@ -84,12 +102,15 @@ export function LocationMap({
 
     customerMarker.on('dragend', () => {
       const pos = customerMarker.getLatLng()
-      onChangeRef.current?.({ lat: pos.lat, lng: pos.lng }, true)
+      if (Number.isFinite(pos?.lat) && Number.isFinite(pos?.lng)) {
+        onChangeRef.current?.({ lat: pos.lat, lng: pos.lng }, true)
+      }
     })
 
     map.on('click', (ev) => {
       if (map._qpMode !== 'delivery') return
-      const { lat, lng } = ev.latlng
+      const { lat, lng } = ev.latlng || {}
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
       customerMarker.setLatLng([lat, lng])
       onChangeRef.current?.({ lat, lng }, true)
     })
@@ -99,11 +120,40 @@ export function LocationMap({
     shopMarkerRef.current = shopMarker
     customerMarkerRef.current = customerMarker
 
-    // Fix sizing inside animated/tab containers
-    const timer = setTimeout(() => map.invalidateSize(), 220)
+    // Safely refresh size whenever container becomes visible (e.g. mobile Step 3 or window resize)
+    let resizeObserver = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (!mapRef.current || !isContainerVisible(el)) return
+        try {
+          mapRef.current.stop()
+          mapRef.current.invalidateSize({ animate: false })
+          const { lat, lng, mode: currentMode } = targetRef.current
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            mapRef.current.setView([lat, lng], currentMode === 'pickup' ? 15 : 14, {
+              animate: false,
+            })
+            if (currentMode === 'pickup') {
+              shopMarkerRef.current?.openPopup()
+            }
+          }
+        } catch {
+          // Ignore transient layout measurements while hidden/transitioning
+        }
+      })
+      resizeObserver.observe(el)
+    }
+
+    const timer = setTimeout(() => {
+      if (mapRef.current && isContainerVisible(el)) {
+        mapRef.current.invalidateSize({ animate: false })
+      }
+    }, 220)
 
     return () => {
       clearTimeout(timer)
+      resizeObserver?.disconnect()
+      map.stop()
       map.remove()
       mapRef.current = null
       shopMarkerRef.current = null
@@ -112,32 +162,51 @@ export function LocationMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Sync mode changes (pickup vs delivery)
+  // Sync mode & position changes safely (never call flyTo on a hidden 0x0 mobile container!)
   useEffect(() => {
     const map = mapRef.current
+    const el = containerRef.current
     const customerMarker = customerMarkerRef.current
-    if (!map || !customerMarker) return
+    if (!map || !el || !customerMarker) return
 
     map._qpMode = mode
     if (mode === 'pickup') {
       if (map.hasLayer(customerMarker)) map.removeLayer(customerMarker)
-      map.flyTo([shopLocation.latitude, shopLocation.longitude], 15, { duration: 0.6 })
-      shopMarkerRef.current?.openPopup()
     } else {
       if (!map.hasLayer(customerMarker)) customerMarker.addTo(map)
       customerMarker.dragging?.enable()
-      const lat = selectedPosition?.lat ?? shopLocation.latitude
-      const lng = selectedPosition?.lng ?? shopLocation.longitude
-      customerMarker.setLatLng([lat, lng])
-      map.flyTo([lat, lng], Math.max(map.getZoom(), 14), { duration: 0.5 })
+      customerMarker.setLatLng([targetLat, targetLng])
     }
-    setTimeout(() => map.invalidateSize(), 180)
-  }, [mode, shopLocation.latitude, shopLocation.longitude, selectedPosition?.lat, selectedPosition?.lng])
+
+    if (!isContainerVisible(el)) {
+      // Container is hidden (e.g. mobile Step 1/2). Queue view state without triggering Leaflet NaN math.
+      map.stop()
+      return
+    }
+
+    const timer = setTimeout(() => {
+      if (!mapRef.current || !isContainerVisible(el)) return
+      try {
+        mapRef.current.invalidateSize({ animate: false })
+        const desiredZoom = mode === 'pickup' ? 15 : Math.max(mapRef.current.getZoom() || 14, 14)
+        mapRef.current.setView([targetLat, targetLng], desiredZoom, { animate: false })
+        if (mode === 'pickup') {
+          shopMarkerRef.current?.openPopup()
+        }
+      } catch {
+        // Ignore transient transitions
+      }
+    }, 80)
+
+    return () => clearTimeout(timer)
+  }, [mode, targetLat, targetLng])
 
   // Update shop marker coordinates if shop config updates
   useEffect(() => {
-    shopMarkerRef.current?.setLatLng([shopLocation.latitude, shopLocation.longitude])
-  }, [shopLocation.latitude, shopLocation.longitude])
+    if (shopMarkerRef.current) {
+      shopMarkerRef.current.setLatLng([shopLat, shopLng])
+    }
+  }, [shopLat, shopLng])
 
   return (
     <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs z-0">
