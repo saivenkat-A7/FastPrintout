@@ -1,14 +1,14 @@
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 import { Loader2 } from 'lucide-react'
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ChatWidget } from './components/chat/ChatWidget'
 import { Footer } from './components/layout/Footer'
 import { MobileBottomNav } from './components/layout/MobileBottomNav'
 import { Navbar } from './components/layout/Navbar'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { ToastContainer } from './components/ui/ToastContainer'
-import { AppProvider } from './context/AppContext'
+import { AppProvider, useApp } from './context/AppContext'
 import { LanguageProvider, useLanguage } from './context/LanguageContext'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -118,6 +118,17 @@ function ScrollToTop() {
   return null
 }
 
+function RequireCustomerAuth({ children }) {
+  const { user } = useApp()
+  const location = useLocation()
+
+  if (!user) {
+    const next = encodeURIComponent(`${location.pathname}${location.search}`)
+    return <Navigate to={`/account?next=${next}`} replace />
+  }
+  return children
+}
+
 function AppShell() {
   const location = useLocation()
   const { lang } = useLanguage()
@@ -142,10 +153,24 @@ function AppShell() {
             <AnimatePresence mode="wait">
               <Routes location={location} key={location.pathname}>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/print" element={<PrintPage />} />
+                <Route
+                  path="/print"
+                  element={
+                    <RequireCustomerAuth>
+                      <PrintPage />
+                    </RequireCustomerAuth>
+                  }
+                />
                 <Route path="/checkout/:orderId" element={<CheckoutPage />} />
                 <Route path="/location" element={<LocationPage />} />
-                <Route path="/track" element={<TrackPage />} />
+                <Route
+                  path="/track"
+                  element={
+                    <RequireCustomerAuth>
+                      <TrackPage />
+                    </RequireCustomerAuth>
+                  }
+                />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="*" element={<NotFoundPage />} />
