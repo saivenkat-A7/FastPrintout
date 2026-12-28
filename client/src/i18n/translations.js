@@ -343,11 +343,11 @@ export const translations = {
     },
     track: {
       title: 'Track Your Print Order',
-      subtitle: 'Enter your Order ID (for example QP-1042) to see live status updates.',
-      placeholder: 'Enter Order ID (e.g. QP-1042)',
+      subtitle: 'Enter your Order ID to see live status updates.',
+      placeholder: 'Enter Order ID (e.g. FP202612270001)',
       searchBtn: 'Track',
-      notFound: 'No order found with that ID. Try one of your recent orders below.',
-      recentTitle: 'Your Recent / Sample Orders',
+      notFound: 'No order found with that ID. Please double-check and try again.',
+      recentTitle: 'Your Recent Orders',
       statuses: {
         received: 'Order Received',
         reviewing: 'File Checked',
@@ -798,11 +798,11 @@ export const translations = {
     },
     track: {
       title: 'మీ ప్రింట్ ఆర్డర్ ట్రాక్ చేయండి',
-      subtitle: 'లైవ్ స్టేటస్ చూడటానికి మీ ఆర్డర్ ID (ఉదా: QP-1042) నమోదు చేయండి.',
-      placeholder: 'ఆర్డర్ ID నమోదు చేయండి (ఉదా: QP-1042)',
+      subtitle: 'లైవ్ స్టేటస్ చూడటానికి మీ ఆర్డర్ ID నమోదు చేయండి.',
+      placeholder: 'ఆర్డర్ ID నమోదు చేయండి (ఉదా: FP202612270001)',
       searchBtn: 'ట్రాక్',
-      notFound: 'ఆ ID తో ఆర్డర్ కనుగొనబడలేదు. దిగువ ఉన్న ఆర్డర్లను ప్రయత్నించండి.',
-      recentTitle: 'మీ ఇటీవలి / నమూనా ఆర్డర్లు',
+      notFound: 'ఆ ID తో ఆర్డర్ కనుగొనబడలేదు. దయచేసి సరిచూసి మళ్లీ ప్రయత్నించండి.',
+      recentTitle: 'మీ ఇటీవలి ఆర్డర్లు',
       statuses: {
         received: 'ఆర్డర్ స్వీకరించబడింది',
         reviewing: 'ఫైల్ తనిఖీ పూర్తయింది',

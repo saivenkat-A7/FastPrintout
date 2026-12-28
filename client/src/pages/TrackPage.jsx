@@ -44,9 +44,7 @@ export function TrackPage() {
 
   useEffect(() => {
     const trimmed = (activeId || '').trim()
-    // Avoid firing 404 requests for unpersisted local sample IDs (e.g. QP-1042)
-    const isLocalSample = /^QP-\d+$/i.test(trimmed)
-    if (!backendLive || !trimmed || isLocalSample) {
+    if (!backendLive || !trimmed) {
       setRemoteOrder(null)
       return
     }
@@ -120,31 +118,39 @@ export function TrackPage() {
           </form>
         </Card>
 
-        {/* Recent / Sample Chips */}
-        <div className="mb-8 flex flex-wrap items-center justify-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 mr-1">{t.track.recentTitle}:</span>
-          {orders.slice(0, 5).map((o) => {
-            const active = foundOrder?.id === o.id
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => pickOrder(o.id)}
-                className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
-                }`}
-              >
-                {o.id}
-              </button>
-            )
-          })}
-        </div>
+        {/* Recent Orders Chips (only shown when customer has real orders) */}
+        {orders.length > 0 && (
+          <div className="mb-8 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs font-semibold text-slate-500 mr-1">{t.track.recentTitle}:</span>
+            {orders.slice(0, 5).map((o) => {
+              const active = foundOrder?.id === o.id
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => pickOrder(o.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                  }`}
+                >
+                  {o.id}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {!foundOrder ? (
           <Card className="text-center py-12">
-            <p className="text-sm font-semibold text-slate-600">{t.track.notFound}</p>
+            <p className="text-sm font-semibold text-slate-600">
+              {activeId
+                ? t.track.notFound
+                : lang === 'te'
+                  ? 'మీ ఆర్డర్ స్టేటస్ చూడటానికి పైన మీ ఆర్డర్ ID నమోదు చేయండి.'
+                  : 'Enter your Order ID above to check live status updates.'}
+            </p>
           </Card>
         ) : (
           <motion.div

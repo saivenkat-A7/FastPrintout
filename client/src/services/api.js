@@ -262,115 +262,23 @@ export const handoverApi = {
     }),
 }
 
-// ---------- Local Preview Fallback Storage (used when Supabase isn't configured yet) ----------
+// ---------- Local Storage Cache (real orders only — no sample/fake orders) ----------
 
-const SEED_ORDERS = [
-  {
-    id: 'QP-1042',
-    customerName: 'Ananya Reddy',
-    customerPhone: '+91 98480 22311',
-    customerEmail: 'ananya@example.com',
-    fileName: 'DBMS_Unit1_Notes.pdf',
-    fileType: 'application/pdf',
-    fileSize: 1843200,
-    totalPages: 24,
-    selectedPages: Array.from({ length: 24 }, (_, i) => i + 1),
-    colorMode: 'bw',
-    paperSize: 'A4',
-    printSide: 'double',
-    orientation: 'portrait',
-    copies: 2,
-    binding: 'spiral',
-    fulfillment: 'pickup',
-    deliveryZone: 'near',
-    address: '',
-    notes: 'Include thin blue transparent cover sheet.',
-    status: 'printing',
-    pricing: {
-      printingCost: 72,
-      duplexSavings: 24,
-      bindingCost: 70,
-      deliveryFee: 0,
-      total: 142,
-      totalSheets: 24,
-    },
-    createdAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'QP-1041',
-    customerName: 'Kiran Kumar',
-    customerPhone: '+91 90001 44589',
-    customerEmail: 'kiran@example.com',
-    fileName: 'Project_Poster_Final.png',
-    fileType: 'image/png',
-    fileSize: 3250112,
-    totalPages: 1,
-    selectedPages: [1],
-    colorMode: 'color',
-    paperSize: 'A3',
-    printSide: 'single',
-    orientation: 'landscape',
-    copies: 3,
-    binding: 'none',
-    fulfillment: 'delivery',
-    deliveryZone: 'near',
-    address: 'Room 204, Sri Sai Hostel, Near Bus Stand',
-    notes: 'Please keep flat inside envelope.',
-    status: 'out_for_delivery',
-    pricing: {
-      printingCost: 60,
-      duplexSavings: 0,
-      bindingCost: 0,
-      deliveryFee: 25,
-      total: 85,
-      totalSheets: 3,
-    },
-    createdAt: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'QP-1039',
-    customerName: 'Priya Sharma',
-    customerPhone: '+91 99890 11203',
-    customerEmail: 'priya@example.com',
-    fileName: 'Resume_2026_Updated.pdf',
-    fileType: 'application/pdf',
-    fileSize: 412000,
-    totalPages: 2,
-    selectedPages: [1, 2],
-    colorMode: 'color',
-    paperSize: 'A4',
-    printSide: 'single',
-    orientation: 'portrait',
-    copies: 5,
-    binding: 'none',
-    fulfillment: 'pickup',
-    deliveryZone: 'near',
-    address: '',
-    notes: 'Print on crisp bright white paper.',
-    status: 'completed',
-    pricing: {
-      printingCost: 100,
-      duplexSavings: 0,
-      bindingCost: 0,
-      deliveryFee: 0,
-      total: 100,
-      totalSheets: 10,
-    },
-    createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
-  },
-]
+const LEGACY_SAMPLE_IDS = new Set(['QP-1042', 'QP-1041', 'QP-1039'])
 
 export function loadOrders() {
   try {
     const raw = localStorage.getItem(ORDERS_KEY)
-    if (!raw) {
-      localStorage.setItem(ORDERS_KEY, JSON.stringify(SEED_ORDERS))
-      return SEED_ORDERS
-    }
+    if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_ORDERS
+    if (!Array.isArray(parsed)) return []
+    const cleaned = parsed.filter((o) => o && !LEGACY_SAMPLE_IDS.has(o.id))
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(cleaned))
+    }
+    return cleaned
   } catch {
-    return SEED_ORDERS
+    return []
   }
 }
 

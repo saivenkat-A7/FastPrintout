@@ -99,8 +99,8 @@ router.post('/chat', aiLimiter, optionalAuth, async (req, res) => {
       return res.json({
         reply:
           lang === 'te'
-            ? 'ఆర్డర్ స్టేటస్ చూడటానికి ట్రాక్ ఆర్డర్ పేజీలో మీ ఆర్డర్ నంబర్ (ఉదా: QP-1042) నమోదు చేయండి.'
-            : 'Please open the Track Order page and enter your Order Number (e.g., QP-1042) to see live status.',
+            ? 'ఆర్డర్ స్టేటస్ చూడటానికి ట్రాక్ ఆర్డర్ పేజీలో మీ ఆర్డర్ నంబర్ (ఉదా: FP202612270001) నమోదు చేయండి.'
+            : 'Please open the Track Order page and enter your Order Number (e.g., FP202612270001) to see live status.',
         source: 'order_tracking',
       })
     }
@@ -147,8 +147,8 @@ router.post('/chat', aiLimiter, optionalAuth, async (req, res) => {
       return res.json({
         reply:
           lang === 'te'
-            ? 'మీ గోప్యత కోసం దయచేసి సైన్ ఇన్ చేయండి, లేదా మీ ఆర్డర్ నంబర్ మరియు మొబైల్ నంబర్ చివరి 4 అంకెలను పంపండి (ఉదా: "QP-1042 2311").'
-            : 'For your privacy, please sign in — or reply with your Order Number and the last 4 digits of your phone number (e.g., "QP-1042 2311").',
+            ? 'మీ గోప్యత కోసం దయచేసి సైన్ ఇన్ చేయండి, లేదా మీ ఆర్డర్ నంబర్ మరియు మొబైల్ నంబర్ చివరి 4 అంకెలను పంపండి (ఉదా: "FP202612270001 2311").'
+            : 'For your privacy, please sign in — or reply with your Order Number and the last 4 digits of your phone number (e.g., "FP202612270001 2311").',
         source: 'order_tracking_verify',
       })
     }

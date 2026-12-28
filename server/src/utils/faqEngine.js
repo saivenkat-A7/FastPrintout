@@ -93,8 +93,8 @@ export function answerFaq(query = '', lang = 'en', pricing = FALLBACK_PRICING_CO
     },
     {
       keys: ['track', 'where', 'status', 'progress', 'ట్రాక్', 'స్టేటస్', 'ఎక్కడ'],
-      en: 'Open Track Order and enter your Order Number (e.g., QP-1042) to see live status. You can also ask me "Where is my order?" right here!',
-      te: 'ట్రాక్ ఆర్డర్ పేజీలో మీ ఆర్డర్ నంబర్ (ఉదా: QP-1042) నమోదు చేసి లైవ్ స్టేటస్ చూడవచ్చు. లేదా ఇక్కడే "నా ఆర్డర్ ఎక్కడ ఉంది?" అని అడగండి!',
+      en: 'Open Track Order and enter your Order Number (e.g., FP202612270001) to see live status. You can also ask me "Where is my order?" right here!',
+      te: 'ట్రాక్ ఆర్డర్ పేజీలో మీ ఆర్డర్ నంబర్ (ఉదా: FP202612270001) నమోదు చేసి లైవ్ స్టేటస్ చూడవచ్చు. లేదా ఇక్కడే "నా ఆర్డర్ ఎక్కడ ఉంది?" అని అడగండి!',
     },
     {
       keys: ['error', 'problem', 'fail', 'slow', 'stuck', 'blank', 'blur', 'ocr', 'scan', 'సమస్య', 'లోపం', 'పనిచేయ'],
